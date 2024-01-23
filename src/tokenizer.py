@@ -137,3 +137,12 @@ class Tokenizer:
             elif token['pattern'] in [CharToken.undefined, CharToken.space, CharToken.dot]: None
             else: tempTokens.append({'char':token['char'], 'pattern':token['pattern']})
         self.Tokens = tempTokens
+
+
+    def copy(self, i=1):
+        '''Usuwa powielone tokeny jeden po drugim, np.: 1. 1. seq ---> 1. seq'''
+        while i < len(self.Tokens):
+            if self.Tokens[i-1] == self.Tokens[i]:
+                self.Tokens.remove(self.Tokens[i])
+            else:
+                i+=1
