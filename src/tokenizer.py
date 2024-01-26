@@ -146,3 +146,137 @@ class Tokenizer:
                 self.Tokens.remove(self.Tokens[i])
             else:
                 i+=1
+
+
+
+    def fsmGroup4(self, i, pattern):
+        end, end2 = 0, 0
+        def getToken():
+            if i+fsm.counter<len(self.Tokens)-1 and self.Tokens[i+fsm.counter]['pattern'] in pattern:
+                return Event.ACCEPT
+            return Event.REJECT
+        
+        def checkW():
+            if self.Tokens[i+fsm.counter]['pattern']==CharToken.wiek and self.Tokens[i+fsm.counter-1]['pattern']==CharToken.seqOfDigit: return Event.W
+            elif self.Tokens[i+fsm.counter]['pattern']==CharToken.thousand: return Event.R
+            elif self.Tokens[i+fsm.counter]['pattern']==CharToken.seqOfDigit and len(str(self.Tokens[i+fsm.counter]['char']))<=2: return Event.DIGIT
+            elif self.Tokens[i+fsm.counter]['pattern']==CharToken.seqOfRoman: return Event.M
+            return Event.REJECT
+        
+        def endW():
+            nonlocal end
+            end = 1
+            self.Tokens[i+fsm.counter-1]['char'] = str(int(self.Tokens[i+fsm.counter-1]['char'])*100)
+            return Event.END
+        
+        def endWW():
+            nonlocal end2
+            end2 = 1
+            self.Tokens[i+fsm.counter-2]['char'] = str(int(self.Tokens[i+fsm.counter-2]['char'])*100)
+            self.Tokens[i+fsm.counter-1]['char'] = str(int(self.Tokens[i+fsm.counter-1]['char'])*100)
+            return Event.END
+        
+        def endT():
+            nonlocal end
+            end = 1
+            if self.Tokens[i+fsm.counter-1]['pattern']==CharToken.seqOfRoman: self.Tokens[i+fsm.counter-1]['char'] = str(convRoman(self.Tokens[i+fsm.counter-1]['char'])*1000)
+            elif self.Tokens[i+fsm.counter-1]['pattern']==CharToken.seqOfDigit: self.Tokens[i+fsm.counter-1]['char'] = str(int(self.Tokens[i+fsm.counter-1]['char'])*1000)
+            return Event.END
+        
+        def endTT():
+            nonlocal end2
+            end2 = 1
+            if self.Tokens[i+fsm.counter-1]['pattern']==CharToken.seqOfRoman:
+                self.Tokens[i+fsm.counter-2]['char'] = str(convRoman(self.Tokens[i+fsm.counter-2]['char'])*1000)
+                self.Tokens[i+fsm.counter-1]['char'] = str(convRoman(self.Tokens[i+fsm.counter-1]['char'])*1000)
+                
+            elif self.Tokens[i+fsm.counter-1]['pattern']==CharToken.seqOfDigit:
+                self.Tokens[i+fsm.counter-2]['char'] = str(int(self.Tokens[i+fsm.counter-2]['char'])*1000)
+                self.Tokens[i+fsm.counter-1]['char'] = str(int(self.Tokens[i+fsm.counter-1]['char'])*1000)
+            return Event.END
+
+        routes = [{'currState':States.S,    'event':Event.ACCEPT,   'newState': States.D,       'action': checkW},
+                  {'currState':States.D,    'event':Event.W,        'newState': States.ACCEPT,  'action': endW},
+                  {'currState':States.D,    'event':Event.R,        'newState': States.ACCEPT,  'action': endT},
+
+                  {'currState':States.D,    'event':Event.M,        'newState': States.DM,      'action': getToken},
+                  {'currState':States.DM,   'event':Event.ACCEPT,   'newState': States.DM,      'action': checkW},
+                  {'currState':States.DM,   'event':Event.R,        'newState': States.ACCEPT,  'action': endTT},
+
+                  {'currState':States.DM,   'event':None,           'newState': States.REJECT,  'action': Action.reject},
+                  {'currState':States.DM,   'event':Event.DIGIT,    'newState': States.REJECT,  'action': Action.reject},
+                  {'currState':States.DM,   'event':Event.W,        'newState': States.REJECT,  'action': Action.reject},
+                  {'currState':States.DM,   'event':Event.M,        'newState': States.REJECT,  'action': Action.reject},
+
+
+                  {'currState':States.D,    'event':Event.DIGIT,    'newState': States.DD,      'action': getToken},
+                  {'currState':States.DD,   'event':Event.ACCEPT,   'newState': States.DD,      'action': checkW},
+                  {'currState':States.DD,   'event':Event.W,        'newState': States.ACCEPT,  'action': endWW},
+                  
+                  {'currState':States.D,    'event':None,           'newState': States.REJECT,  'action': Action.reject},
+                  {'currState':States.DD,   'event':None,           'newState': States.REJECT,  'action': Action.reject},
+                  {'currState':States.DD,   'event':Event.DIGIT,    'newState': States.REJECT,  'action': Action.reject},
+                  {'currState':States.DD,   'event':Event.R,        'newState': States.REJECT,  'action': Action.reject},
+                  {'currState':States.DD,   'event':Event.M,        'newState': States.REJECT,  'action': Action.reject},
+
+                  {'currState':States.ACCEPT, 'event':Event.END,    'newState': States.STOP,    'action': None},
+                  {'currState':States.REJECT, 'event':Event.REJECT, 'newState': States.STOP,    'action': None}]
+
+        fsm = FSM(routes = routes, action = getToken, correct=[Event.ACCEPT, Event.W, Event.R, Event.END, Event.DIGIT, Event.M])
+        fsm.run()
+
+        if end: return 0, fsm.counter+1, 1
+        if end2:return 0, fsm.counter+1, 2
+        return 0, 1, 0
+
+
+    def wiek(self, i=0):
+        '''Jeżeli wiek zapisano liczbami arabskimi, należy wykryć taki przypadek i powiększyć taką cyfrę.\n
+        Gdy pojawi się przyrostek "tys." również trzeba zwiększyć liczbę poprzedzającą.
+        '''
+        tempTokens = []
+        while i < len(self.Tokens):
+            token = self.Tokens[i]
+            if token['pattern'] == CharToken.seqOfDigit:
+                index, przesunięcie, end = self.fsmGroup4(i, [CharToken.seqOfDigit, CharToken.wiek, CharToken.thousand])
+                if end==2:
+                    tempTokens.append(
+                        {'char': self.Tokens[i+index]['char'],
+                        'pattern':CharToken.seqOfDigit})
+                    tempTokens.append(
+                        {'char': self.Tokens[i+index+1]['char'],
+                        'pattern':CharToken.seqOfDigit})
+                elif end==1:
+                    tempTokens.append(
+                        {'char': self.Tokens[i+index]['char'],
+                        'pattern':CharToken.seqOfDigit})
+                else:
+                    tempTokens.append(
+                        {'char': self.Tokens[i+index]['char'],
+                        'pattern':self.Tokens[i+index]['pattern']})
+                i+=przesunięcie
+
+            elif token['pattern'] == CharToken.seqOfRoman:
+                index, przesunięcie, end = self.fsmGroup4(i, [CharToken.seqOfRoman, CharToken.thousand])
+                if end==2:
+                    tempTokens.append(
+                        {'char': self.Tokens[i+index]['char'],
+                        'pattern':CharToken.seqOfDigit})
+                    tempTokens.append(
+                        {'char': self.Tokens[i+index+1]['char'],
+                        'pattern':CharToken.seqOfDigit})
+                elif end==1:
+                    tempTokens.append(
+                        {'char': self.Tokens[i+index]['char'],
+                        'pattern':CharToken.seqOfDigit})
+                else:
+                    tempTokens.append(
+                        {'char': self.Tokens[i+index]['char'],
+                        'pattern':self.Tokens[i+index]['pattern']})
+                i+=przesunięcie
+            elif token['pattern'] in [CharToken.wiek, CharToken.thousand]:
+                i+=1
+            else:
+                tempTokens.append({'char':token['char'], 'pattern':token['pattern']})
+                i+=1
+        self.Tokens = tempTokens
