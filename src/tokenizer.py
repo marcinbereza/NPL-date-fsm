@@ -277,6 +277,7 @@ class Tokenizer:
         self.Tokens = tempTokens
 
 
+
     def fsmGroup2(self, i, pattern):
         test = False
         dmy, ymd = 0, 0
@@ -428,6 +429,478 @@ class Tokenizer:
                     {'char': int(self.Tokens[i+index]['char']) if patt else self.Tokens[i+index]['char'],
                      'pattern':CharToken.year if patt else self.Tokens[i+index]['pattern']})
                 i+=przesunięcie
+            else:
+                tempTokens.append({'char':token['char'], 'pattern':token['pattern']})
+                i+=1
+        self.Tokens = tempTokens
+
+
+
+    def fsmGroup3(self, i, pattern):
+        test = False
+        dcpr, dcprp, pr, prp, lddr, ldldr, ddrp = 0, 0, 0, 0, 0, 0, 0
+        def getToken():
+            if test: print(fsm.state, self.Tokens[i+fsm.counter], fsm.counter, 'get', i)
+
+            if i+fsm.counter<len(self.Tokens)-1 and self.Tokens[i+fsm.counter]['pattern'] in pattern:
+                return Event.ACCEPT
+            return Event.REJECT
+        
+        def checkDPL():
+            if test: print(fsm.state, self.Tokens[i+fsm.counter], fsm.counter, 'liczba/połowa/lata', i)
+
+            pattern = self.Tokens[i+fsm.counter]['pattern']
+            if pattern==CharToken.połowa:                                   return Event.POL
+            elif pattern in [CharToken.seqOfDigit, CharToken.seqOfRoman]:   return Event.DIGIT
+            elif pattern in [CharToken.lata]:                               return Event.LATA
+            elif pattern in [CharToken.okolo]:                              return Event.OKOLO
+            return Event.REJECT
+
+        def checkPC():
+            if test: print(fsm.state, self.Tokens[i+fsm.counter], fsm.counter, 'poł/ćw', i)
+
+            number=''
+            if self.Tokens[i+fsm.counter-1]['pattern']==CharToken.seqOfDigit:   number = int(self.Tokens[i+fsm.counter-1]['char'])
+            elif self.Tokens[i+fsm.counter-1]['pattern']==CharToken.seqOfRoman: number = convRoman(self.Tokens[i+fsm.counter-1]['char'])
+            
+            pattern = self.Tokens[i+fsm.counter]['pattern']
+
+            if pattern==CharToken.połowa and (number in [1,2] or self.Tokens[i+fsm.counter-1]['pattern']==CharToken.okolo):             return Event.POL
+            elif pattern==CharToken.ćwiartka and number in [1,2,3,4] and fsm.counter==1:   return Event.CW
+            elif pattern==CharToken.ćwiartka and number in [1,2,3,4] and fsm.counter==2 and int(self.Tokens[i+fsm.counter-2]['char']) in [1,2,3,4]:  return Event.CW
+            elif pattern==CharToken.tercja and number in [1,2,3]:                                                                       return Event.TER
+
+            elif pattern==CharToken.lata and \
+              self.Tokens[i+fsm.counter-1]['pattern']==CharToken.seqOfDigit and\
+              int(self.Tokens[i+fsm.counter-1]['char'])%10==0 and \
+              len(str(self.Tokens[i+fsm.counter-1]['char']))==2:        return Event.LATA
+            
+            elif pattern==CharToken.seqOfDigit and \
+              self.Tokens[i+fsm.counter-1]['pattern']==CharToken.seqOfDigit and \
+              ((int(self.Tokens[i+fsm.counter-1]['char'])%10==0 and \
+              len(str(self.Tokens[i+fsm.counter-1]['char']))==2) or \
+              (i+fsm.counter+1<len(self.Tokens) and self.Tokens[i+fsm.counter+1]['pattern']==CharToken.ćwiartka)):
+              return Event.DIGIT
+            
+            elif pattern==CharToken.wojna and number in [1,2]:          return Event.W
+            elif pattern==CharToken.dekada and \
+                number in [x for x in range(1,11)]:                     return Event.DEK
+              
+            return Event.REJECT
+
+        def checkR():
+            if test: print(fsm.state, self.Tokens[i+fsm.counter], fsm.counter, 'wiek/rok', i)
+
+            if self.Tokens[i+fsm.counter]['pattern']==CharToken.seqOfRoman or \
+              (self.Tokens[i+fsm.counter]['pattern']==CharToken.seqOfDigit and \
+              len(str(self.Tokens[i+fsm.counter]['char']))==4 and \
+              str(self.Tokens[i+fsm.counter]['char'])[-2:]=='00'):
+                return Event.R
+            return Event.REJECT
+        
+        def checkLDR():
+            if test: print(fsm.state, self.Tokens[i+fsm.counter], fsm.counter, 'lata_digit_rome', i)
+
+            if self.Tokens[i+fsm.counter]['pattern']==CharToken.seqOfRoman or \
+              (self.Tokens[i+fsm.counter]['pattern']==CharToken.seqOfDigit and \
+              len(str(self.Tokens[i+fsm.counter]['char']))==4 and \
+              str(self.Tokens[i+fsm.counter]['char'])[-2:]=='00'):
+                return Event.R
+            
+            elif self.Tokens[i+fsm.counter]['pattern']==CharToken.seqOfDigit and \
+              int(self.Tokens[i+fsm.counter]['char'])%10==0 and \
+              len(str(self.Tokens[i+fsm.counter]['char']))==2:
+                return Event.LD
+            
+            elif self.Tokens[i+fsm.counter]['pattern']==CharToken.lata: return Event.LATA
+            
+            return Event.REJECT
+        
+        def checkLD():
+            if test: print(fsm.state, self.Tokens[i+fsm.counter], fsm.counter, 'lata_90*', i)
+            if self.Tokens[i+fsm.counter]['pattern']==CharToken.seqOfDigit and (int(self.Tokens[i+fsm.counter]['char'])%10==0 or int(self.Tokens[i+fsm.counter]['char'])<10): return Event.LD
+            return Event.REJECT
+        
+        def getNumber():
+            if self.Tokens[i+fsm.counter-2]['pattern']==CharToken.seqOfDigit:   return int(self.Tokens[i+fsm.counter-2]['char'])
+            elif self.Tokens[i+fsm.counter-2]['pattern']==CharToken.seqOfRoman: return convRoman(self.Tokens[i+fsm.counter-2]['char'])
+            return 0
+        
+        def getWiek():
+            if self.Tokens[i+fsm.counter]['pattern']==CharToken.seqOfRoman: return convRoman(self.Tokens[i+fsm.counter]['char'])*100
+            elif self.Tokens[i+fsm.counter]['pattern']==CharToken.seqOfDigit and len(str(self.Tokens[i+fsm.counter]['char']))==4 and str(self.Tokens[i+fsm.counter]['char'])[-2:]=='00': return int(self.Tokens[i+fsm.counter]['char'])
+            return 0
+
+        def endDPR():
+            nonlocal dcpr; dcpr=1
+            wiek = getWiek()
+            number = getNumber()
+     
+            self.Tokens[i+fsm.counter-1]['char'] = wiek-(50*(3-number))+1;     self.Tokens[i+fsm.counter]['char'] = wiek-(50*(2-number))
+            return Event.END
+        
+        def endDPRP():
+            nonlocal dcprp; dcprp=1
+            wiek = getWiek()
+            number = getNumber()
+
+            if number==1:   self.Tokens[i+fsm.counter-1]['char'] = -wiek+50;    self.Tokens[i+fsm.counter]['char'] = -wiek+99
+            elif number==2: self.Tokens[i+fsm.counter-1]['char'] = -wiek;       self.Tokens[i+fsm.counter]['char'] = -wiek+49
+            return Event.END
+
+        def endDCR():
+            nonlocal dcpr; dcpr=1
+            wiek = getWiek()
+            number = getNumber()
+                                                                
+            self.Tokens[i+fsm.counter-1]['char'] = wiek-(25*(5-number))+1;  self.Tokens[i+fsm.counter]['char'] = wiek-(25*(4-number))
+            return Event.END
+        
+        def endDCRP():
+            nonlocal dcprp; dcprp=1
+            wiek = getWiek()
+            number = getNumber()
+
+            self.Tokens[i+fsm.counter-1]['char'] = -wiek+(25*(number-1));   self.Tokens[i+fsm.counter]['char'] = -wiek+(25*number)-1
+            return Event.END
+        
+        def endDDCR():
+            nonlocal lddr; lddr = 1
+            wiek = getWiek()
+
+            if self.Tokens[i+fsm.counter-3]['pattern']==CharToken.seqOfDigit:   cw1 = int(self.Tokens[i+fsm.counter-3]['char'])
+            elif self.Tokens[i+fsm.counter-3]['pattern']==CharToken.seqOfRoman: cw1 = convRoman(self.Tokens[i+fsm.counter-3]['char'])
+
+            if self.Tokens[i+fsm.counter-2]['pattern']==CharToken.seqOfDigit:   cw2 = int(self.Tokens[i+fsm.counter-2]['char'])
+            elif self.Tokens[i+fsm.counter-2]['pattern']==CharToken.seqOfRoman: cw2 = convRoman(self.Tokens[i+fsm.counter-2]['char'])
+
+            self.Tokens[i+fsm.counter-1]['char'] = wiek-(25*(5-cw1))+1
+            self.Tokens[i+fsm.counter]['char'] = wiek-(25*(4-cw2))
+            return Event.END
+        
+        def endDDCRP():
+            nonlocal ldldr; ldldr = 1
+            wiek = getWiek()-100
+
+            if self.Tokens[i+fsm.counter-3]['pattern']==CharToken.seqOfDigit:   cw1 = int(self.Tokens[i+fsm.counter-3]['char'])
+            elif self.Tokens[i+fsm.counter-3]['pattern']==CharToken.seqOfRoman: cw1 = convRoman(self.Tokens[i+fsm.counter-3]['char'])
+
+            if self.Tokens[i+fsm.counter-2]['pattern']==CharToken.seqOfDigit:   cw2 = int(self.Tokens[i+fsm.counter-2]['char'])
+            elif self.Tokens[i+fsm.counter-2]['pattern']==CharToken.seqOfRoman: cw2 = convRoman(self.Tokens[i+fsm.counter-2]['char'])
+
+            self.Tokens[i+fsm.counter]['char'] = -wiek+(25*(cw1-1))
+            self.Tokens[i+fsm.counter+1]['char'] = -wiek+(25*cw2)-1
+            return Event.END
+
+        def endPR():
+            nonlocal pr; pr = 1
+            wiek = getWiek()
+            self.Tokens[i+fsm.counter-1]['char'] = wiek-50
+            self.Tokens[i+fsm.counter]['char'] = wiek-50
+            return Event.END
+        
+        def endPRP():
+            nonlocal prp; prp = 1
+            wiek = getWiek()
+            self.Tokens[i+fsm.counter-1]['char'] = -wiek+50
+            self.Tokens[i+fsm.counter]['char'] = -wiek+50
+            return Event.END
+        
+        def endOPR():
+            nonlocal dcpr; dcpr = 1
+            wiek = getWiek()
+            self.Tokens[i+fsm.counter-1]['char'] = wiek-50-4
+            self.Tokens[i+fsm.counter]['char'] = wiek-50+5
+            return Event.END
+        
+        def endOPRP():
+            nonlocal dcpr; dcpr = 1
+            wiek = getWiek()
+            self.Tokens[i+fsm.counter-1]['char'] = -wiek+50+4
+            self.Tokens[i+fsm.counter]['char'] = -wiek+50-5
+            return Event.END
+
+        
+        def checkPNE():
+            if i+fsm.counter+1<len(self.Tokens) and self.Tokens[i+fsm.counter+1]['pattern'] in [CharToken.before]: return Event.BEFORE
+            return Event.END
+        
+        def endLDR():
+            nonlocal dcpr; dcpr = 1
+            wiek = getWiek()-100
+            lata = int(self.Tokens[i+fsm.counter-1]['char']) if len(str((self.Tokens[i+fsm.counter-1]['char'])))==2 else int(self.Tokens[i+fsm.counter-1]['char'])*10
+            self.Tokens[i+fsm.counter-1]['char'] = wiek+lata
+            self.Tokens[i+fsm.counter]['char'] = wiek+lata+9
+            return Event.END
+        
+        def endLDDR():
+            nonlocal lddr; lddr = 1
+            wiek = getWiek()-100
+            lata1 = int(self.Tokens[i+fsm.counter-2]['char'])
+            lata2 = int(self.Tokens[i+fsm.counter-1]['char'])
+            self.Tokens[i+fsm.counter-1]['char'] = wiek+lata1
+            self.Tokens[i+fsm.counter]['char'] = wiek+lata2+9
+            return Event.END
+        
+        def endDTR():
+            nonlocal dcpr; dcpr=1
+            wiek = getWiek()
+            number = getNumber()
+
+            if number==1:   self.Tokens[i+fsm.counter-1]['char'] = wiek-99;     self.Tokens[i+fsm.counter]['char'] = wiek-67
+            elif number==2: self.Tokens[i+fsm.counter-1]['char'] = wiek-66;     self.Tokens[i+fsm.counter]['char'] = wiek-34
+            elif number==3: self.Tokens[i+fsm.counter-1]['char'] = wiek-33;     self.Tokens[i+fsm.counter]['char'] = wiek
+            return Event.END
+        
+        def endLDLDR():
+            nonlocal ldldr; ldldr = 1
+            wiek = getWiek()-100
+            lata1 = int(self.Tokens[i+fsm.counter-3]['char'])
+            lata2 = int(self.Tokens[i+fsm.counter-1]['char'])
+            self.Tokens[i+fsm.counter-1]['char'] = wiek+lata1
+            self.Tokens[i+fsm.counter]['char'] = wiek+lata2+9
+            return Event.END
+        
+        def endDLR():
+            nonlocal dcpr; dcpr = 1
+            wiek = getWiek()-100
+            lata = int(self.Tokens[i+fsm.counter-2]['char'])
+            self.Tokens[i+fsm.counter-1]['char'] = wiek+lata
+            self.Tokens[i+fsm.counter]['char'] = wiek+lata+9
+            return Event.END
+        
+        def endDDLR():
+            nonlocal lddr; lddr = 1
+            wiek = getWiek()-100
+            lata1 = int(self.Tokens[i+fsm.counter-3]['char'])
+            lata2 = int(self.Tokens[i+fsm.counter-2]['char'])
+            self.Tokens[i+fsm.counter-1]['char'] = wiek+lata1
+            self.Tokens[i+fsm.counter]['char'] = wiek+lata2+9
+            return Event.END
+        
+        
+        def endDPLDR():
+            nonlocal ldldr; ldldr = 1
+            wiek = getWiek()-100
+            if self.Tokens[i+fsm.counter-4]['pattern']==CharToken.seqOfDigit:   number=int(self.Tokens[i+fsm.counter-4]['char'])
+            elif self.Tokens[i+fsm.counter-4]['pattern']==CharToken.seqOfRoman: number=convRoman(self.Tokens[i+fsm.counter-4]['char'])
+
+            lata = int(self.Tokens[i+fsm.counter-1]['char'])
+            self.Tokens[i+fsm.counter-1]['char'] = wiek+lata+(5*(number-1))
+            self.Tokens[i+fsm.counter]['char'] = wiek+lata+(5 if number==1 else 9)
+            return Event.END
+        
+        def endW():
+            nonlocal pr; pr=1
+            if self.Tokens[i+fsm.counter-1]['char']=='I':   self.Tokens[i+fsm.counter-1]['char'] = 1914;    self.Tokens[i+fsm.counter]['char'] = 1918
+            elif self.Tokens[i+fsm.counter-1]['char']=='II':self.Tokens[i+fsm.counter-1]['char'] = 1939;    self.Tokens[i+fsm.counter]['char'] = 1945
+            return Event.END
+        
+        def endDek():
+            nonlocal dcpr; dcpr = 1
+            wiek = getWiek()-100
+            lata = int(self.Tokens[i+fsm.counter-2]['char'])*10
+            self.Tokens[i+fsm.counter-1]['char'] = wiek+lata-9
+            self.Tokens[i+fsm.counter]['char'] = wiek+lata
+            return Event.END
+        
+        def endDekP():
+            nonlocal ddrp; ddrp=1
+            wiek = getWiek()-100
+            lata = int(self.Tokens[i+fsm.counter-2]['char'])*10
+            self.Tokens[i+fsm.counter-1]['char'] = -wiek-lata
+            self.Tokens[i+fsm.counter]['char'] = -wiek-lata+9
+            return Event.END
+
+        routes = [{'currState':States.S,    'event':Event.DIGIT,    'newState': States.DIGIT,   'action': getToken},
+                  {'currState':States.S,    'event':Event.POL,      'newState': States.POL,     'action': getToken},
+                  {'currState':States.S,    'event':Event.LATA,     'newState': States.LATA,    'action': getToken},
+                  {'currState':States.S,    'event':Event.OKOLO,    'newState': States.OKOLO,   'action': getToken},
+                  {'currState':States.S,    'event':None,           'newState': States.REJECT,  'action': Action.reject},
+                  
+                  {'currState':States.DIGIT,    'event':Event.ACCEPT,   'newState': States.DIGIT,   'action': checkPC},
+                  {'currState':States.DIGIT,    'event':None,           'newState': States.REJECT,  'action': Action.reject},
+
+
+                # I wojna✅
+                  {'currState':States.DIGIT,    'event':Event.W,        'newState': States.ACCEPT,  'action': endW},
+
+                # 2 dekada XX ---> 1920 - 1929✅
+                # 1 dekada X p.n.e ---> -901 - -910
+                  {'currState':States.DIGIT,    'event':Event.DEK,      'newState': States.DDEK,    'action': getToken},
+                  {'currState':States.DDEK,     'event':Event.ACCEPT,   'newState': States.DDEK,    'action': checkR},
+                  {'currState':States.DDEK,     'event':Event.R,        'newState': States.DDEK,    'action': checkPNE},
+                  {'currState':States.DDEK,     'event':Event.END,      'newState': States.ACCEPT,  'action': endDek},
+                  {'currState':States.DDEK,     'event':Event.BEFORE,   'newState': States.ACCEPT,  'action': endDekP},
+
+                  {'currState':States.DDEK,     'event':None,   'newState': States.REJECT,  'action': Action.reject},
+
+                # 1_POL_XII ---> 1101 - 1150✅
+                # 2_POL_XII ---> 1151 - 1200✅
+                  {'currState':States.DIGIT,    'event':Event.POL,      'newState': States.DP,      'action': getToken},
+                  {'currState':States.DP,       'event':Event.ACCEPT,   'newState': States.DPR,     'action': checkLDR},
+
+                  {'currState':States.DPR,      'event':Event.R,        'newState': States.DPR,     'action': checkPNE},
+                  {'currState':States.DPR,      'event':Event.END,      'newState': States.ACCEPT,  'action': endDPR},
+                  {'currState':States.DPR,      'event':Event.BEFORE,   'newState': States.ACCEPT,  'action': endDPRP},
+
+                  {'currState':States.DP,       'event':None,   'newState': States.REJECT,  'action': Action.reject},
+                  {'currState':States.DPR,      'event':None,   'newState': States.REJECT,  'action': Action.reject},
+
+
+                # 1_POL_LAT_30_XX ---> 1930 - 1935✅
+                  {'currState':States.DPR,      'event':Event.LATA,     'newState': States.DPL,     'action': getToken},
+                  {'currState':States.DPL,      'event':Event.ACCEPT,   'newState': States.DPLD,    'action': checkLD},
+                  {'currState':States.DPLD,     'event':Event.LD,       'newState': States.DPLD,    'action': getToken},
+                  {'currState':States.DPLD,     'event':Event.ACCEPT,   'newState': States.DPLDR,   'action': checkR},
+                  {'currState':States.DPLDR,    'event':Event.R,        'newState': States.ACCEPT,  'action': endDPLDR},
+
+                  {'currState':States.DPL,      'event':None,   'newState': States.REJECT,     'action': Action.reject},
+                  {'currState':States.DPLD,     'event':None,   'newState': States.REJECT,     'action': Action.reject},
+                  {'currState':States.DPLDR,    'event':None,   'newState': States.REJECT,     'action': Action.reject},
+
+                # I_ĆW_XII ---> 1101 - 1025✅
+                  {'currState':States.DIGIT,    'event':Event.CW,       'newState': States.DC,      'action': getToken},
+                  {'currState':States.DC,       'event':Event.ACCEPT,   'newState': States.DCR,     'action': checkR},
+
+                  {'currState':States.DCR,      'event':Event.R,        'newState': States.DCR,     'action': checkPNE},
+                  {'currState':States.DCR,      'event':Event.END,      'newState': States.ACCEPT,  'action': endDCR},
+                  {'currState':States.DCR,      'event':Event.BEFORE,   'newState': States.ACCEPT,  'action': endDCRP},
+
+                  {'currState':States.DC,       'event':None,   'newState': States.REJECT,  'action': Action.reject},
+                  {'currState':States.DCR,      'event':None,   'newState': States.REJECT,  'action': Action.reject},
+
+
+                # 20 lata XX ---> 1920 - 1929✅
+                  {'currState':States.DIGIT,    'event':Event.LATA,     'newState': States.DL,      'action': getToken},
+                  {'currState':States.DL,       'event':Event.ACCEPT,   'newState': States.DLR,     'action': checkR},
+                  {'currState':States.DLR,      'event':Event.R,        'newState': States.ACCEPT,  'action': endDLR},
+
+                  {'currState':States.DL,       'event':None,   'newState': States.REJECT,  'action': Action.reject},
+                  {'currState':States.DLR,      'event':None,   'newState': States.REJECT,  'action': Action.reject},
+
+
+                # 20 40 lata XX ---> 1920 - 1949✅
+                  {'currState':States.DIGIT,    'event':Event.DIGIT,    'newState': States.DD,      'action': getToken},
+                  {'currState':States.DD,       'event':Event.ACCEPT,   'newState': States.DDL,     'action': checkPC},
+                  {'currState':States.DDL,      'event':Event.LATA,     'newState': States.DDL,     'action': getToken},
+                  {'currState':States.DDL,      'event':Event.ACCEPT,   'newState': States.DDLR,    'action': checkR},
+                  {'currState':States.DDLR,     'event':Event.R,        'newState': States.ACCEPT,  'action': endDDLR},
+
+                  {'currState':States.DD,       'event':None,   'newState': States.REJECT,  'action': Action.reject},
+                  {'currState':States.DDL,      'event':None,   'newState': States.REJECT,  'action': Action.reject},
+                  {'currState':States.DDLR,     'event':None,   'newState': States.REJECT,  'action': Action.reject},
+
+
+                # 3 4 ćw XI ---> 851 - 900✅
+                # 3 4 ćw V p.n.e. ---> -550 - 500✅
+                  {'currState':States.DDL,      'event':Event.CW,       'newState': States.DDC,     'action': getToken},
+                  {'currState':States.DDC,      'event':Event.ACCEPT,   'newState': States.DDCR,    'action': checkR},
+                  {'currState':States.DDCR,     'event':Event.R,        'newState': States.DDCR,    'action': checkPNE},
+                  {'currState':States.DDCR,     'event':Event.END,      'newState': States.ACCEPT,  'action': endDDCR},
+                  {'currState':States.DDCR,     'event':Event.BEFORE,   'newState': States.ACCEPT,  'action': endDDCRP},
+
+                  {'currState':States.DDC,      'event':None,   'newState': States.REJECT,  'action': Action.reject},
+                  {'currState':States.DDCR,     'event':None,   'newState': States.REJECT,  'action': Action.reject},
+
+
+                # I Tercja XX --->✅
+                  {'currState':States.DIGIT,    'event':Event.TER,      'newState': States.DT,      'action': getToken},
+                  {'currState':States.DT,       'event':Event.ACCEPT,   'newState': States.DTR,     'action': checkR},
+                  {'currState':States.DTR,      'event':Event.R,        'newState': States.ACCEPT,  'action': endDTR},
+
+                  {'currState':States.DT,       'event':None,   'newState': States.REJECT,  'action': Action.reject},
+                  {'currState':States.DTR,      'event':None,   'newState': States.REJECT,  'action': Action.reject},
+
+
+                # POL_XX ---> 1950 - 1950✅
+                  {'currState':States.POL,      'event':Event.ACCEPT,   'newState': States.PR,      'action': checkR},
+                  {'currState':States.PR,       'event':Event.R,        'newState': States.PR,      'action': checkPNE},
+                  {'currState':States.PR,       'event':Event.END,      'newState': States.ACCEPT,  'action': endPR},
+                  {'currState':States.PR,       'event':Event.BEFORE,   'newState': States.ACCEPT,  'action': endPRP},
+
+                  {'currState':States.POL,      'event':None,   'newState': States.REJECT,  'action': Action.reject},
+                  {'currState':States.PR,       'event':None,   'newState': States.REJECT,  'action': Action.reject},
+
+                # okolo połowa XX ---> 1946 - 1955✅
+                  {'currState':States.OKOLO,    'event':Event.ACCEPT,   'newState': States.OP,      'action': checkPC},
+                  {'currState':States.OP,       'event':Event.POL,      'newState': States.OP,      'action': getToken},
+                  {'currState':States.OP,       'event':Event.ACCEPT,   'newState': States.OPR,     'action': checkR},
+                  {'currState':States.OPR,      'event':Event.R,        'newState': States.OPR,     'action': checkPNE},
+                  {'currState':States.OPR,      'event':Event.END,      'newState': States.ACCEPT,  'action': endOPR},
+                  {'currState':States.OPR,      'event':Event.BEFORE,   'newState': States.ACCEPT,  'action': endOPRP},
+
+                  {'currState':States.OKOLO,    'event':None,   'newState': States.REJECT,  'action': Action.reject},
+                  {'currState':States.OP,       'event':None,   'newState': States.REJECT,  'action': Action.reject},
+                  {'currState':States.OPR,      'event':None,   'newState': States.REJECT,  'action': Action.reject},
+
+
+                # LATA 50 XX ---> 1950 - 1959✅
+                  {'currState':States.LATA,     'event':Event.ACCEPT,   'newState': States.LATA,    'action': checkLD},
+                  {'currState':States.LATA,     'event':Event.LD,       'newState': States.LD,      'action': getToken},        
+                  {'currState':States.LD,       'event':Event.ACCEPT,   'newState': States.LD,      'action': checkLDR},
+
+                  {'currState':States.LD,       'event':Event.R,        'newState': States.ACCEPT,  'action': endLDR},
+
+                # LATA 50 60 XX ---> 1950 - 1969✅
+                  {'currState':States.LD,       'event':Event.LD,       'newState': States.LDD,     'action': getToken},
+                  {'currState':States.LDD,      'event':Event.ACCEPT,   'newState': States.LDD,     'action': checkR},
+                  {'currState':States.LDD,      'event':Event.R,        'newState': States.ACCEPT,  'action': endLDDR},
+
+                  {'currState':States.LATA,     'event':None,   'newState': States.REJECT,  'action': Action.reject},
+                  {'currState':States.LD,       'event':None,   'newState': States.REJECT,  'action': Action.reject},
+                  {'currState':States.LDD,      'event':None,   'newState': States.REJECT,  'action': Action.reject},
+
+                # LATA 50 LATA 70 XX ---> 1950 - 1979✅
+                  {'currState':States.LD,       'event':Event.LATA,     'newState': States.LDL,     'action': getToken},
+                  {'currState':States.LDL,      'event':Event.ACCEPT,   'newState': States.LDL,     'action': checkLD},
+                  {'currState':States.LDL,      'event':Event.LD,       'newState': States.LDLD,    'action': getToken},
+                  {'currState':States.LDLD,     'event':Event.ACCEPT,   'newState': States.LDLD,    'action': checkR},
+                  {'currState':States.LDLD,     'event':Event.R,        'newState': States.ACCEPT,  'action': endLDLDR},
+
+                  {'currState':States.LDL,      'event':None,   'newState': States.REJECT,  'action': Action.reject},
+                  {'currState':States.LDLD,     'event':None,   'newState': States.REJECT,  'action': Action.reject},
+
+
+                  {'currState':States.ACCEPT,   'event':Event.END,      'newState': States.STOP,    'action': None},
+                  {'currState':States.REJECT,   'event':Event.REJECT,   'newState': States.STOP,    'action': None}]
+        
+
+        fsm = FSM(routes = routes, action = checkDPL, correct=[Event.ACCEPT, Event.POL, Event.CW, Event.R, Event.DIGIT, Event.END, Event.BEFORE, Event.LD, Event.LATA, Event.TER, Event.LDL, Event.W, Event.DEK, Event.OKOLO])
+        fsm.run()
+
+        if dcpr:    return 1, fsm.counter+1, 1
+        elif dcprp: return 1, fsm.counter+2, 1
+        elif lddr:  return 2, fsm.counter+1, 1
+        elif ldldr: return 3, fsm.counter+1, 1
+        elif pr:    return 0, fsm.counter+1, 1
+        elif prp:   return 0, fsm.counter+2, 1
+        elif ddrp:  return 1, fsm.counter+2, 1
+        return 0, 1, 0
+
+    def połowa_ćwiartka(self, i=0):
+        '''Obsługuje zamiane wielu formatów np.:\n
+        2 dekada XX ---> 1920 - 1929 | 1_POL_LAT_30_XX ---> 1930 - 1935 | LATA 50 LATA 70 XX ---> 1950 - 1979.
+        '''
+        tempTokens = []
+        while i < len(self.Tokens):
+            token = self.Tokens[i]
+            if token['pattern'] in [CharToken.seqOfDigit, CharToken.seqOfRoman, CharToken.połowa, CharToken.lata, CharToken.okolo]:
+                index, przesunięcie, wiek = self.fsmGroup3(i, [CharToken.połowa, CharToken.ćwiartka, CharToken.lata, CharToken.tercja, CharToken.dekada, CharToken.wojna, CharToken.seqOfRoman, CharToken.seqOfDigit, CharToken.okolo])
+                if wiek:
+                    tempTokens.append(
+                        {'char': self.Tokens[i+index]['char'],
+                        'pattern':CharToken.year})
+                    tempTokens.append(
+                        {'char': self.Tokens[i+index+1]['char'],
+                        'pattern':CharToken.year})
+                elif self.Tokens[i+index]['pattern'] in [CharToken.połowa, CharToken.ćwiartka, CharToken.lata, CharToken.tercja, CharToken.dekada, CharToken.wojna]: None
+                else:
+                    tempTokens.append(
+                        {'char': self.Tokens[i+index]['char'],
+                        'pattern':self.Tokens[i+index]['pattern']})
+                i+=przesunięcie
+            elif token['pattern'] in [CharToken.połowa, CharToken.ćwiartka, CharToken.lata, CharToken.tercja, CharToken.dekada, CharToken.wojna]: i+=1
             else:
                 tempTokens.append({'char':token['char'], 'pattern':token['pattern']})
                 i+=1
