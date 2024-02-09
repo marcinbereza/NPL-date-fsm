@@ -1060,3 +1060,14 @@ class Tokenizer:
             for token in self.Tokens:
                 tempTokens.append(token)
         self.Tokens = tempTokens
+
+
+    def minMax(self):
+        tempTokens = []
+        for token in self.Tokens:
+            tempTokens.append(int(token['char']))
+
+        mini = min(tempTokens)
+        maxi = max(tempTokens)
+
+        self.Tokens = [mini, maxi]
