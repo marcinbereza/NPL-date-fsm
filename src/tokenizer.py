@@ -1002,3 +1002,26 @@ class Tokenizer:
                 tempTokens.append({'char':token['char'], 'pattern':token['pattern']})
                 i+=1
         self.Tokens = tempTokens
+
+
+    def remZero(self):
+        [self.Tokens.remove({'char': '0', 'pattern': CharToken.seqOfDigit}) if token['char']=='0' and len(self.Tokens)>1 else None for token in self.Tokens]
+
+    def years(self, i=0):
+        'Z krótkiego formatu zapisu dat: 1945-54 rozszerza zapis na: 1945-1954.'
+        tempTokens = []
+        while i < len(self.Tokens):
+            token = self.Tokens[i]
+            if token['pattern'] in [CharToken.seqOfDigit]:
+                index, przesunięcie, year = self.fsmGroup6(i, [CharToken.seqOfDigit])
+                if year:
+                    tempTokens.append({'char': int(self.Tokens[i+index]['char']), 'pattern': CharToken.year})
+                    tempTokens.append({'char': int(self.Tokens[i+index+1]['char']), 'pattern': CharToken.year})
+                else:
+                    tempTokens.append(self.Tokens[i+index])
+                i+=przesunięcie
+            elif token['pattern'] == CharToken.after: i+=1
+            else:
+                tempTokens.append(token)
+                i+=1
+        self.Tokens = tempTokens
