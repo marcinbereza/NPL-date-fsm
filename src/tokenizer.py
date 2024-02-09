@@ -1007,6 +1007,26 @@ class Tokenizer:
     def remZero(self):
         [self.Tokens.remove({'char': '0', 'pattern': CharToken.seqOfDigit}) if token['char']=='0' and len(self.Tokens)>1 else None for token in self.Tokens]
 
+
+    def ok(self, i=0):
+        '''Obsługuje fragment "około" i odpowiednio wydłuża zakres daty.'''
+        tempTokens = []
+        while i < len(self.Tokens):
+            token = self.Tokens[i]
+            if token['pattern'] in [CharToken.seqOfDigit, CharToken.okolo]:
+                index, przesunięcie, year = self.fsmGroup7(i, [CharToken.seqOfDigit, CharToken.okolo, CharToken.before])
+                if year:
+                    tempTokens.append({'char': int(self.Tokens[i+index]['char']), 'pattern': CharToken.year})
+                    tempTokens.append({'char': int(self.Tokens[i+index+1]['char']), 'pattern': CharToken.year})
+                elif token['pattern'] != CharToken.okolo:
+                    tempTokens.append(self.Tokens[i+index])
+                i+=przesunięcie
+            else:
+                tempTokens.append(token)
+                i+=1
+        self.Tokens = tempTokens
+
+
     def years(self, i=0):
         'Z krótkiego formatu zapisu dat: 1945-54 rozszerza zapis na: 1945-1954.'
         tempTokens = []
@@ -1024,4 +1044,19 @@ class Tokenizer:
             else:
                 tempTokens.append(token)
                 i+=1
+        self.Tokens = tempTokens
+
+
+    def remSeq(self):
+        '''Po konwersji usuwa "nieistotne" sekwencje cyfr.'''
+        tempTokens = []
+        year = 0
+        for token in self.Tokens:
+            if token['pattern']==CharToken.year: year = 1
+        if year:
+            for token in self.Tokens:
+                if token['pattern'] not in [CharToken.seqOfDigit]: tempTokens.append(token)
+        else:
+            for token in self.Tokens:
+                tempTokens.append(token)
         self.Tokens = tempTokens
