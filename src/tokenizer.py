@@ -905,3 +905,100 @@ class Tokenizer:
                 tempTokens.append({'char':token['char'], 'pattern':token['pattern']})
                 i+=1
         self.Tokens = tempTokens
+
+
+
+    def fsmGroup5(self, i, pattern):
+        rom1, rom2 = 0, 0
+
+        def getToken():
+            if i+fsm.counter<len(self.Tokens)-1 and self.Tokens[i+fsm.counter]['pattern'] in pattern: return Event.ACCEPT
+            return Event.REJECT
+        
+        def checkEND():
+            if i+fsm.counter<len(self.Tokens)-2 and self.Tokens[i+fsm.counter+2]['pattern'] in CharToken.before:
+                return Event.Y
+            elif i+fsm.counter<len(self.Tokens)-1 and self.Tokens[i+fsm.counter+1]['pattern'] in CharToken.before:
+                return Event.M
+            elif i+fsm.counter<len(self.Tokens)-1 and self.Tokens[i+fsm.counter+1]['pattern'] in pattern and \
+                convRoman(self.Tokens[i+fsm.counter]['char'])<=convRoman(self.Tokens[i+fsm.counter+1]['char']):
+                return Event.D
+            return Event.END
+        
+        def endR():
+            nonlocal rom1; rom1=1
+            self.Tokens[i+fsm.counter]['char'] = convRoman(self.Tokens[i+fsm.counter]['char'])*100
+            return Event.END
+        
+        def endRP():
+            nonlocal rom2; rom2=2
+            self.Tokens[i+fsm.counter]['char'] = -convRoman(self.Tokens[i+fsm.counter]['char'])*100
+            return Event.END
+        
+        def endRR():
+            nonlocal rom1; rom1=3
+            self.Tokens[i+fsm.counter-1]['char'] = convRoman(self.Tokens[i+fsm.counter-1]['char'])*100
+            self.Tokens[i+fsm.counter]['char'] = convRoman(self.Tokens[i+fsm.counter]['char'])*100
+            return Event.END
+        
+        def endRRP():
+            nonlocal rom2; rom2=4
+            small = convRoman(self.Tokens[i+fsm.counter-1]['char'])*100
+            bigger = convRoman(self.Tokens[i+fsm.counter]['char'])*100
+
+            small2 = small if small<bigger else bigger
+            bigger2= bigger if small<=bigger else small
+
+            self.Tokens[i+fsm.counter-1]['char'] = -bigger2
+            self.Tokens[i+fsm.counter]['char'] = -small2
+            return Event.END
+
+            
+        # XX ---> 1901 - 2000
+        routes = [{'currState':States.S,    'event':Event.END,      'newState': States.ACCEPT,  'action': endR},
+                  {'currState':States.S,    'event':Event.M,        'newState': States.ACCEPT,  'action': endRP},
+                  {'currState':States.S,    'event':Event.D,        'newState': States.D,       'action': getToken},
+                  {'currState':States.S,    'event':Event.Y,        'newState': States.DD,      'action': getToken},
+
+                  {'currState':States.D,    'event':Event.ACCEPT,   'newState': States.ACCEPT,  'action': endRR},
+                  {'currState':States.DD,   'event':Event.ACCEPT,   'newState': States.ACCEPT,  'action': endRRP},
+
+
+                  {'currState':States.ACCEPT,   'event':Event.END,      'newState': States.STOP,    'action': None},
+                  {'currState':States.REJECT,   'event':Event.REJECT,   'newState': States.STOP,    'action': None}]
+        
+        fsm = FSM(routes = routes, action = checkEND, correct=[Event.ACCEPT, Event.END, Event.D, Event.Y, Event.M])
+        fsm.run()
+
+        if rom1:    return 0, fsm.counter+1, rom1
+        elif rom2:  return 0, fsm.counter+2, rom2
+        return 0, fsm.counter+1, 0
+
+    def roman(self, i=0):
+        'Zamienia rzymskie wieki na arabskie lata z rozróżnieniem na n.e oraz p.n.e.'
+        tempTokens = []
+        while i < len(self.Tokens):
+            token = self.Tokens[i]
+            if token['pattern'] in [CharToken.seqOfRoman]:
+                index, przesunięcie, wiek = self.fsmGroup5(i, [CharToken.seqOfRoman])
+                if wiek==1:
+                    tempTokens.append({'char': self.Tokens[i+index]['char']-99, 'pattern':CharToken.year})
+                    tempTokens.append({'char': self.Tokens[i+index]['char'],    'pattern':CharToken.year})
+                elif wiek==2:
+                    tempTokens.append({'char': self.Tokens[i+index]['char'],    'pattern':CharToken.year})
+                    tempTokens.append({'char': self.Tokens[i+index]['char']+99, 'pattern':CharToken.year})
+                elif wiek==3:
+                    tempTokens.append({'char': self.Tokens[i+index]['char']-99, 'pattern':CharToken.year})
+                    tempTokens.append({'char': self.Tokens[i+index+1]['char'],  'pattern':CharToken.year})
+                elif wiek==4:
+                    tempTokens.append({'char': self.Tokens[i+index]['char'],    'pattern':CharToken.year})
+                    tempTokens.append({'char': self.Tokens[i+index+1]['char']+99,'pattern':CharToken.year})
+                else:
+                    tempTokens.append(
+                        {'char': self.Tokens[i+index]['char'],
+                        'pattern':self.Tokens[i+index]['pattern']})
+                i+=przesunięcie
+            else:
+                tempTokens.append({'char':token['char'], 'pattern':token['pattern']})
+                i+=1
+        self.Tokens = tempTokens
