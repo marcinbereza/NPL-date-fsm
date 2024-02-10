@@ -1,0 +1,26 @@
+import re
+class CharToken:
+    wiek        = 'wiek'
+    year        = 'year'
+    before      = 'before'
+    after       = 'after'
+    thousand    = 'thousand'
+    połowa      = 'połowa'
+    ćwiartka    = 'ćwiartka'
+    lata        = 'lata'
+    wojna       = 'wojna'
+    tercja      = 'tercja'
+    dekada      = 'dekada'
+    okolo       = 'okolo'
+
+    seqOfRoman  = 'sequence_of_romans'
+    seqOfDigit  = 'sequence_of_digit'
+    seqOfLetter = 'sequence_of_letter'
+    RomanNum    = 'roman_numeral'
+    digit       = 'digit'
+    letter      = 'letter'
+    space       = 'space'
+    dot         = 'dot'
+    i           = 'rom_letter'
+
+    undefined   = 'undifined'
