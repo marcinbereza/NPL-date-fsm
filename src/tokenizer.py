@@ -14,7 +14,6 @@ class Tokenizer:
         self.formula = formula
         self.Tokens = []
 
-
     def getSingleTokens(self):
         '''Dzieli ciąg znaków na pojedyncze symbole, przypisując im znaczenie.'''
         for index, char in enumerate(self.formula):
@@ -64,7 +63,7 @@ class Tokenizer:
             elif token['pattern'] in [CharToken.letter, CharToken.i]:
                 j = self.fsmGroup(i, [CharToken.letter, CharToken.dot, CharToken.i])
                 tempTokens.append(
-                    {'char':''.join([self.Tokens[j]['char'] for j in range(i,i+j)]).replace(' ', ''),
+                    {'char':''.join([self.Tokens[j]['char'] for j in range(i,i+j)]).replace(r' ', ''),
                      'pattern':CharToken.seqOfLetter}); i+=j
 
             else:
@@ -80,13 +79,13 @@ class Tokenizer:
         tempTokens = []
         for token in self.Tokens:
             if token['pattern']==CharToken.seqOfLetter:
-                if re.search(r'^pierwsz[ay]$',  token['char']):                          tempTokens.append({'char':'1',  'pattern':CharToken.seqOfDigit})        #pierwsza
-                elif re.search(r'^drug[aie]$',   token['char']):                         tempTokens.append({'char':'2',  'pattern':CharToken.seqOfDigit})        #druga
-                elif re.search(r'^ty[s]\.?$',    token['char']):                         tempTokens.append({'char':'tys','pattern':CharToken.thousand})          #tys
-                elif re.search(r'^ostatnia$',    token['char']):                         tempTokens.append({'char':'4',  'pattern':CharToken.seqOfDigit})        #ost
-                elif re.search(r'^ost.ćw.',      token['char']):                         tempTokens.append({'char':'4',  'pattern':CharToken.seqOfDigit});tempTokens.append({'char':'ćw', 'pattern':CharToken.ćwiartka})        #ost.ćw
-                elif re.search(r'^[pP]ocz\.?([aą]tek)?$|^p\.$', token['char']) :         tempTokens.append({'char':'1',  'pattern':CharToken.seqOfDigit});tempTokens.append({'char':'dekada', 'pattern':CharToken.dekada})
-                elif re.search(r'^[kK]o[nń]\.?(iec)?$|^k.$', token['char']) :            tempTokens.append({'char':'10', 'pattern':CharToken.seqOfDigit});tempTokens.append({'char':'dekada', 'pattern':CharToken.dekada})
+                if re.search(r'^pierwsz[ay]$', token['char']):                          tempTokens.append({'char':'1',  'pattern':CharToken.seqOfDigit})        #pierwsza
+                elif re.search(r'^drug[aie]$', token['char']):                          tempTokens.append({'char':'2',  'pattern':CharToken.seqOfDigit})        #druga
+                elif re.search(r'^ty[s]\.?$', token['char']):                           tempTokens.append({'char':'tys','pattern':CharToken.thousand})          #tys
+                elif re.search(r'^ostatnia$', token['char']):                           tempTokens.append({'char':'4',  'pattern':CharToken.seqOfDigit})        #ost
+                elif re.search(r'^ost.ćw.', token['char']):                             tempTokens.append({'char':'4',  'pattern':CharToken.seqOfDigit});tempTokens.append({'char':'ćw', 'pattern':CharToken.ćwiartka})        #ost.ćw
+                elif re.search(r'^[pP]ocz\.?([aą]tek)?$|^p\.$', token['char']) :        tempTokens.append({'char':'1',  'pattern':CharToken.seqOfDigit});tempTokens.append({'char':'dekada', 'pattern':CharToken.dekada})
+                elif re.search(r'^[kK]o[nń]\.?(iec)?$|^k.$', token['char']) :           tempTokens.append({'char':'10', 'pattern':CharToken.seqOfDigit});tempTokens.append({'char':'dekada', 'pattern':CharToken.dekada})
                 elif re.search(r'^[oO]k.?\.?$|^[Oo]koo?[lł]o$|^c\.?$|^[Cc]a\.?$', token['char']):  tempTokens.append({'char':'ok.','pattern':CharToken.okolo})
                 elif re.search(r'^[Oo]k\.? ?poł\.$', token['char']):                     tempTokens.append({'char':'ok.','pattern':CharToken.okolo});tempTokens.append({'char': 'poł', 'pattern':CharToken.połowa})
                 
@@ -98,7 +97,7 @@ class Tokenizer:
                 elif re.search(r'^[wr]?.?\.?[aA]\.?[dDCc]\.?$', token['char']):          tempTokens.append({'char': 'p.n.e.', 'pattern':CharToken.before})       #a.c. | a.d.
                 elif re.search(r'^[wr]?\.?p.?\.?n\.?e\.?$', token['char']):              tempTokens.append({'char': 'p.n.e.', 'pattern':CharToken.before})       #p.n.e
 
-                elif re.search(r'^[wr]?\.?n\.?e\.?$|^n\.$', token['char']):               tempTokens.append({'char': 'n.e.', 'pattern':CharToken.after})        #n.e
+                elif re.search(r'^[wr]?\.?n\.?e\.?$|^n\.$', token['char']):              tempTokens.append({'char': 'n.e.', 'pattern':CharToken.after})        #n.e
                 elif re.search(r'^[cćś]\.?w\.?.?(ier[cć])?|^ć\.', token['char']):        tempTokens.append({'char': 'ćw',    'pattern': CharToken.ćwiartka})     #ćwierć
                 elif re.search(r'^[Ll]\.|^[Ll]a?t.?|^lecie?', token['char']):            tempTokens.append({'char': 'lata',  'pattern': CharToken.lata})         #lata
                 elif re.search(r'^prze[łl]om?', token['char']):                          tempTokens.append({'char': 'lata',  'pattern': CharToken.lata})         #przełom
@@ -115,21 +114,21 @@ class Tokenizer:
                 elif re.search(r'^osiem(dziesi[aą]te?)?(ych)?', token['char']):          tempTokens.append({'char': '80', 'pattern': CharToken.seqOfDigit})
                 elif re.search(r'^dziewi[eę][cć](dziesi[aą]te?)?(ych)?', token['char']): tempTokens.append({'char': '90', 'pattern': CharToken.seqOfDigit})
 
-                elif re.search(r'^sty(cze[ńn])?|stycznia',   token['char']):             tempTokens.append({'char': '01', 'pattern': CharToken.seqOfDigit})
-                elif re.search(r'^luty|^lutego',             token['char']):             tempTokens.append({'char': '02', 'pattern': CharToken.seqOfDigit})
-                elif re.search(r'^marzec|^marca',            token['char']):             tempTokens.append({'char': '03', 'pattern': CharToken.seqOfDigit})
-                elif re.search(r'^kwiecie[ńn]|^kwietnia',    token['char']):             tempTokens.append({'char': '04', 'pattern': CharToken.seqOfDigit})
-                elif re.search(r'^maja?',                    token['char']):             tempTokens.append({'char': '05', 'pattern': CharToken.seqOfDigit})
-                elif re.search(r'^czerwiec|^czerwca|^[Jj]uin',token['char']):            tempTokens.append({'char': '06', 'pattern': CharToken.seqOfDigit})
-                elif re.search(r'^lipiec|^lipca',            token['char']):             tempTokens.append({'char': '07', 'pattern': CharToken.seqOfDigit})
-                elif re.search(r'^sier(pie[ńn])?|^sierpnia', token['char']):             tempTokens.append({'char': '08', 'pattern': CharToken.seqOfDigit})
-                elif re.search(r'^wrzesie[ńn]|września|^aout$',token['char']):           tempTokens.append({'char': '09', 'pattern': CharToken.seqOfDigit})
-                elif re.search(r'^pa[żzź](dziernik)?a?',     token['char']):             tempTokens.append({'char': '10', 'pattern': CharToken.seqOfDigit})
-                elif re.search(r'^listopada?',               token['char']):             tempTokens.append({'char': '11', 'pattern': CharToken.seqOfDigit})
-                elif re.search(r'^grudzie[ńn]|^grudnia',     token['char']):             tempTokens.append({'char': '12', 'pattern': CharToken.seqOfDigit})
+                elif re.search(r'^sty(cze[ńn])?|stycznia', token['char']):              tempTokens.append({'char': '01', 'pattern': CharToken.seqOfDigit})
+                elif re.search(r'^luty|^lutego', token['char']):                        tempTokens.append({'char': '02', 'pattern': CharToken.seqOfDigit})
+                elif re.search(r'^marzec|^marca', token['char']):                       tempTokens.append({'char': '03', 'pattern': CharToken.seqOfDigit})
+                elif re.search(r'^kwiecie[ńn]|^kwietnia', token['char']):               tempTokens.append({'char': '04', 'pattern': CharToken.seqOfDigit})
+                elif re.search(r'^maja?', token['char']):                               tempTokens.append({'char': '05', 'pattern': CharToken.seqOfDigit})
+                elif re.search(r'^czerwiec|^czerwca|^[Jj]uin', token['char']):          tempTokens.append({'char': '06', 'pattern': CharToken.seqOfDigit})
+                elif re.search(r'^lipiec|^lipca', token['char']):                       tempTokens.append({'char': '07', 'pattern': CharToken.seqOfDigit})
+                elif re.search(r'^sier(pie[ńn])?|^sierpnia', token['char']):            tempTokens.append({'char': '08', 'pattern': CharToken.seqOfDigit})
+                elif re.search(r'^wrzesie[ńn]|września|^aout$',token['char']):          tempTokens.append({'char': '09', 'pattern': CharToken.seqOfDigit})
+                elif re.search(r'^pa[żzź](dziernik)?a?', token['char']):                tempTokens.append({'char': '10', 'pattern': CharToken.seqOfDigit})
+                elif re.search(r'^listopada?', token['char']):                          tempTokens.append({'char': '11', 'pattern': CharToken.seqOfDigit})
+                elif re.search(r'^grudzie[ńn]|^grudnia', token['char']):                tempTokens.append({'char': '12', 'pattern': CharToken.seqOfDigit})
 
-                elif re.search(r'^wojn[aye]', token['char']):                tempTokens.append({'char': token['char'], 'pattern': CharToken.wojna})
-                elif re.search(r'^w\.?(iek)?u?$', token['char']):            tempTokens.append({'char': 'w.', 'pattern':CharToken.wiek})
+                elif re.search(r'^wojn[aye]', token['char']):                           tempTokens.append({'char': token['char'], 'pattern': CharToken.wojna})
+                elif re.search(r'^w\.?(iek)?u?$', token['char']):                       tempTokens.append({'char': 'w.', 'pattern':CharToken.wiek})
             # elif token['pattern']==CharToken.dot:                           tempTokens.append({'char':token['char'], 'pattern':token['pattern']}) 
 
             elif token['pattern'] in [CharToken.undefined, CharToken.space, CharToken.dot]: None
@@ -1026,6 +1025,86 @@ class Tokenizer:
                 i+=1
         self.Tokens = tempTokens
 
+    def fsmGroup7(self, i, pattern):
+        test = False
+        do, dop = 0, 0
+        def getToken():
+            if test: print(fsm.state, self.Tokens[i+fsm.counter], fsm.counter, 'get', i)
+
+            if i+fsm.counter<len(self.Tokens)-1 and self.Tokens[i+fsm.counter]['pattern'] in pattern: return Event.ACCEPT
+            return Event.REJECT
+        
+        def checkOS():
+            if test: print(fsm.state, self.Tokens[i+fsm.counter], fsm.counter, 'digit/około', i)
+            pattern = self.Tokens[i+fsm.counter]['pattern']
+            if pattern==CharToken.seqOfDigit:   return Event.DIGIT
+            elif pattern==CharToken.okolo:      return Event.OKOLO
+            return Event.REJECT
+        
+        def checkPNE():
+            if test: print(fsm.state, self.Tokens[i+fsm.counter], fsm.counter, 'before/end/reject', i)
+            if i+fsm.counter+1<len(self.Tokens) and self.Tokens[i+fsm.counter+1]['pattern'] in [CharToken.before]: return Event.BEFORE
+            elif i+fsm.counter==len(self.Tokens)-1 or (i+fsm.counter+1<len(self.Tokens) and self.Tokens[i+fsm.counter+1]['pattern'] not in [CharToken.seqOfDigit, CharToken.okolo]): return Event.END
+            return Event.REJECT
+        
+        def endDO():
+            nonlocal do; do=1
+            num = int(self.Tokens[i+fsm.counter-1]['char'])
+            self.Tokens[i+fsm.counter-1]['char'] = num-4
+            self.Tokens[i+fsm.counter]['char'] = num+5
+            return Event.END
+        
+        def endOD():
+            nonlocal do; do=1
+            num = int(self.Tokens[i+fsm.counter]['char'])
+            self.Tokens[i+fsm.counter-1]['char'] = num-4
+            self.Tokens[i+fsm.counter]['char'] = num+5
+            return Event.END
+        
+        def endDOP():
+            nonlocal dop; dop=1
+            num = -int(self.Tokens[i+fsm.counter-1]['char'])
+            self.Tokens[i+fsm.counter-1]['char'] = num-5
+            self.Tokens[i+fsm.counter]['char'] = num+4
+            return Event.END
+        
+        def endODP():
+            nonlocal dop; dop=1
+            num = -int(self.Tokens[i+fsm.counter]['char'])
+            self.Tokens[i+fsm.counter-1]['char'] = num-5
+            self.Tokens[i+fsm.counter]['char'] = num+4
+            return Event.END
+
+        routes = [{'currState':States.S,        'event':Event.DIGIT,    'newState': States.DIGIT,   'action': getToken},
+                  {'currState':States.DIGIT,    'event':Event.ACCEPT,   'newState': States.DO,      'action': checkOS},
+                  {'currState':States.DO,       'event':Event.OKOLO,    'newState': States.DO,      'action': checkPNE},
+                  {'currState':States.DO,       'event':Event.END,      'newState': States.ACCEPT,  'action': endDO},
+                  {'currState':States.DO,       'event':Event.BEFORE,   'newState': States.ACCEPT,  'action': endDOP},
+                  {'currState':States.DO,       'event':Event.DIGIT,    'newState': States.REJECT,  'action': Action.reject},
+                  {'currState':States.DO,       'event':None,           'newState': States.REJECT,  'action': Action.reject},
+
+                  {'currState':States.S,        'event':Event.OKOLO,    'newState': States.OKOLO,   'action': getToken},
+                  {'currState':States.OKOLO,    'event':Event.ACCEPT,   'newState': States.OD,      'action': checkOS},
+                  {'currState':States.OD,       'event':Event.DIGIT,    'newState': States.OD,      'action': checkPNE},
+                  {'currState':States.OD,       'event':Event.END,      'newState': States.ACCEPT,  'action': endOD},
+                  {'currState':States.OD,       'event':Event.BEFORE,   'newState': States.ACCEPT,  'action': endODP},
+                  {'currState':States.OD,       'event':Event.OKOLO,    'newState': States.REJECT,  'action': Action.reject},
+                  {'currState':States.OD,       'event':None,           'newState': States.REJECT,  'action': Action.reject},
+
+                  {'currState':States.S,    'event':None,           'newState': States.REJECT,  'action': Action.reject},
+                  {'currState':States.DIGIT,'event':None,           'newState': States.REJECT,  'action': Action.reject},
+                  {'currState':States.OKOLO,'event':None,           'newState': States.REJECT,  'action': Action.reject},
+                  
+                  {'currState':States.ACCEPT,   'event':Event.END,      'newState': States.STOP,    'action': None},
+                  {'currState':States.REJECT,   'event':Event.REJECT,   'newState': States.STOP,    'action': None}]
+
+        fsm = FSM(routes = routes, action = checkOS, correct=[Event.ACCEPT, Event.END, Event.OKOLO, Event.DIGIT, Event.BEFORE])
+        fsm.run()
+
+        if do:  return 0, fsm.counter+1, 1
+        if dop: return 0, fsm.counter+2, 1
+        return 0, 1, 0
+
 
     def years(self, i=0):
         'Z krótkiego formatu zapisu dat: 1945-54 rozszerza zapis na: 1945-1954.'
@@ -1045,6 +1124,76 @@ class Tokenizer:
                 tempTokens.append(token)
                 i+=1
         self.Tokens = tempTokens
+
+    def fsmGroup6(self, i, pattern):
+        test = False
+        y = 0
+        def getToken():
+            if test: print(fsm.state, self.Tokens[i+fsm.counter], fsm.counter, 'get', i)
+
+            if i+fsm.counter<len(self.Tokens)-1 and self.Tokens[i+fsm.counter]['pattern'] in pattern: return Event.ACCEPT
+            return Event.REJECT
+        
+        def checkEND():
+            if test: print(fsm.state, self.Tokens[i+fsm.counter], fsm.counter, 'check', i)
+
+            if i+fsm.counter<len(self.Tokens)-3 and self.Tokens[i+fsm.counter+3]['pattern']==CharToken.after and self.Tokens[i+fsm.counter+1]['pattern'] in CharToken.before:
+                return Event.DEK
+            elif i+fsm.counter<len(self.Tokens)-2 and self.Tokens[i+fsm.counter+2]['pattern'] in CharToken.before:
+                return Event.Y
+            elif i+fsm.counter<len(self.Tokens)-1 and self.Tokens[i+fsm.counter+1]['pattern']==CharToken.seqOfDigit and \
+                self.Tokens[i+fsm.counter]['pattern']==CharToken.seqOfDigit and \
+                len(self.Tokens[i+fsm.counter]['char'])>len(self.Tokens[i+fsm.counter+1]['char']):
+                return Event.LATA
+            elif i+fsm.counter<len(self.Tokens)-1 and self.Tokens[i+fsm.counter+1]['pattern'] in CharToken.before:
+                return Event.D
+            return Event.REJECT
+        
+        def endYP():
+            nonlocal y; y=2
+            num = -int(self.Tokens[i+fsm.counter]['char'])
+            self.Tokens[i+fsm.counter]['char'] = num
+            self.Tokens[i+fsm.counter+1]['char'] = num
+            return Event.END
+        
+        def endYY():
+            nonlocal y; y=2
+            self.Tokens[i+fsm.counter+1]['char'] = ''.join([self.Tokens[i+fsm.counter]['char'][:len(self.Tokens[i+fsm.counter]['char'])-len(self.Tokens[i+fsm.counter+1]['char'])], self.Tokens[i+fsm.counter+1]['char']])
+            return Event.END
+        
+        def endYYP():
+            nonlocal y; y=2
+            self.Tokens[i+fsm.counter-1]['char'] = -int(self.Tokens[i+fsm.counter-1]['char'])
+            self.Tokens[i+fsm.counter]['char'] = -int(self.Tokens[i+fsm.counter]['char'])
+            return Event.END
+        
+        def endYPYB():
+            nonlocal y; y=4
+            self.Tokens[i+fsm.counter]['char'] = -int(self.Tokens[i+fsm.counter]['char'])
+            self.Tokens[i+fsm.counter+1]['char'] = int(self.Tokens[i+fsm.counter+2]['char'])
+            return Event.END
+
+
+        # 1901 - 40 ---> 1901 - 1940
+        routes = [{'currState':States.S,    'event':Event.D,        'newState': States.ACCEPT,  'action': endYP},
+                  {'currState':States.S,    'event':Event.DEK,      'newState': States.ACCEPT,  'action': endYPYB},
+                  {'currState':States.S,    'event':Event.LATA,     'newState': States.ACCEPT,  'action': endYY},
+
+                  {'currState':States.S,    'event':Event.Y,        'newState': States.D,       'action': getToken},
+                  {'currState':States.D,    'event':Event.ACCEPT,   'newState': States.ACCEPT,  'action': endYYP},
+
+                  {'currState':States.S,    'event':None,           'newState': States.REJECT,  'action': Action.reject},
+                  {'currState':States.D,    'event':None,           'newState': States.REJECT,  'action': Action.reject},
+                  
+                  {'currState':States.ACCEPT,   'event':Event.END,      'newState': States.STOP,    'action': None},
+                  {'currState':States.REJECT,   'event':Event.REJECT,   'newState': States.STOP,    'action': None}]
+
+        
+        fsm = FSM(routes = routes, action = checkEND, correct=[Event.ACCEPT, Event.END, Event.D, Event.Y, Event.DEK, Event.LATA])
+        fsm.run()
+
+        if y:   return 0, fsm.counter+y, 1
+        return 0, 1, 0
 
 
     def remSeq(self):

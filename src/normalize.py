@@ -1,4 +1,3 @@
-import re
 class CharToken:
     wiek        = 'wiek'
     year        = 'year'
