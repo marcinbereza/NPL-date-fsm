@@ -1210,7 +1210,6 @@ class Tokenizer:
                 tempTokens.append(token)
         self.Tokens = tempTokens
 
-
     def minMax(self):
         tempTokens = []
         for token in self.Tokens:
